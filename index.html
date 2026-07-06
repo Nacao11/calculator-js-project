@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JS Calculator</title>
+<style>
+  :root {
+    --bg: #1b1d23;
+    --panel: #23262e;
+    --display: #14161b;
+    --text: #f2f3f5;
+    --muted: #8a8f98;
+    --accent: #5b8cff;
+    --accent-dark: #3f6fe0;
+    --op: #2e323c;
+    --op-hover: #3a3f4b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  .calculator {
+    width: 320px;
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  .display {
+    background: var(--display);
+    border-radius: 12px;
+    padding: 24px 16px;
+    margin-bottom: 16px;
+    text-align: right;
+    overflow: hidden;
+  }
+
+  .display .previous {
+    color: var(--muted);
+    font-size: 14px;
+    min-height: 18px;
+  }
+
+  .display .current {
+    color: var(--text);
+    font-size: 36px;
+    font-weight: 600;
+    word-wrap: break-word;
+    word-break: break-all;
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 18px 0;
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--op);
+    color: var(--text);
+    transition: background 0.15s ease, transform 0.05s ease;
+  }
+
+  button:hover { background: var(--op-hover); }
+  button:active { transform: scale(0.96); }
+
+  .operator {
+    background: var(--accent);
+  }
+  .operator:hover { background: var(--accent-dark); }
+
+  .span-two {
+    grid-column: span 2;
+  }
+
+  .clear, .delete {
+    background: #4a3232;
+    color: #ffb4b4;
+  }
+  .clear:hover, .delete:hover { background: #5c3d3d; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="display">
+    <div class="previous" id="previous-operand"></div>
+    <div class="current" id="current-operand">0</div>
+  </div>
+
+  <div class="buttons">
+    <button class="clear" data-action="clear">AC</button>
+    <button class="delete" data-action="delete">DEL</button>
+    <button class="operator" data-action="operator" data-value="/">÷</button>
+    <button class="operator" data-action="operator" data-value="*">×</button>
+
+    <button data-action="number" data-value="7">7</button>
+    <button data-action="number" data-value="8">8</button>
+    <button data-action="number" data-value="9">9</button>
+    <button class="operator" data-action="operator" data-value="-">−</button>
+
+    <button data-action="number" data-value="4">4</button>
+    <button data-action="number" data-value="5">5</button>
+    <button data-action="number" data-value="6">6</button>
+    <button class="operator" data-action="operator" data-value="+">+</button>
+
+    <button data-action="number" data-value="1">1</button>
+    <button data-action="number" data-value="2">2</button>
+    <button data-action="number" data-value="3">3</button>
+    <button class="operator span-two" data-action="equals" style="grid-row: span 2;">=</button>
+
+    <button class="span-two" data-action="number" data-value="0">0</button>
+    <button data-action="number" data-value=".">.</button>
+  </div>
+</div>
+
+<script>
+  // ---- Grab references to the two display elements ----
+  const previousOperandEl = document.getElementById('previous-operand');
+  const currentOperandEl = document.getElementById('current-operand');
+
+  // ---- This object holds all the "state" of our calculator ----
+  let state = {
+    currentOperand: '0',
+    previousOperand: '',
+    operator: null,
+    shouldResetScreen: false
+  };
+
+  // ---- Update the screen to match the current state ----
+  function updateDisplay() {
+    currentOperandEl.textContent = state.currentOperand;
+    previousOperandEl.textContent = state.operator
+      ? `${state.previousOperand} ${state.operator}`
+      : state.previousOperand;
+  }
+
+  // ---- Handle a digit or decimal point being pressed ----
+  function appendNumber(digit) {
+    if (digit === '.' && state.currentOperand.includes('.')) return;
+
+    if (state.shouldResetScreen) {
+      state.currentOperand = '';
+      state.shouldResetScreen = false;
+    }
+
+    if (state.currentOperand === '0' && digit !== '.') {
+      state.currentOperand = digit;
+    } else {
+      state.currentOperand += digit;
+    }
+  }
+
+  // ---- Handle +, -, ×, ÷ being pressed ----
+  function chooseOperator(op) {
+    if (state.currentOperand === '') return;
+
+    if (state.previousOperand !== '') {
+      calculate();
+    }
+
+    state.operator = op;
+    state.previousOperand = state.currentOperand;
+    state.currentOperand = '';
+  }
+
+  // ---- Do the actual math ----
+  function calculate() {
+    let result;
+    const prev = parseFloat(state.previousOperand);
+    const curr = parseFloat(state.currentOperand);
+
+    if (isNaN(prev) || isNaN(curr)) return;
+
+    switch (state.operator) {
+      case '+':
+        result = prev + curr;
+        break;
+      case '-':
+        result = prev - curr;
+        break;
+      case '*':
+        result = prev * curr;
+        break;
+      case '/':
+        result = curr === 0 ? 'Error' : prev / curr;
+        break;
+      default:
+        return;
+    }
+
+    state.currentOperand = result.toString();
+    state.operator = null;
+    state.previousOperand = '';
+    state.shouldResetScreen = true;
+  }
+
+  // ---- Clear everything (AC button) ----
+  function clearAll() {
+    state = {
+      currentOperand: '0',
+      previousOperand: '',
+      operator: null,
+      shouldResetScreen: false
+    };
+  }
+
+  // ---- Delete the last character (DEL button) ----
+  function deleteLast() {
+    if (state.currentOperand.length === 1) {
+      state.currentOperand = '0';
+    } else {
+      state.currentOperand = state.currentOperand.slice(0, -1);
+    }
+  }
+
+  // ---- Listen for clicks on every button, using its data-action ----
+  document.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      const value = button.dataset.value;
+
+      if (action === 'number') appendNumber(value);
+      if (action === 'operator') chooseOperator(value);
+      if (action === 'equals') calculate();
+      if (action === 'clear') clearAll();
+      if (action === 'delete') deleteLast();
+
+      updateDisplay();
+    });
+  });
+
+  // ---- Bonus: support the real keyboard too ----
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+    if (e.key === '.') appendNumber('.');
+    if (['+', '-', '*', '/'].includes(e.key)) chooseOperator(e.key);
+    if (e.key === 'Enter' || e.key === '=') calculate();
+    if (e.key === 'Backspace') deleteLast();
+    if (e.key.toLowerCase() === 'c') clearAll();
+
+    updateDisplay();
+  });
+</script>
+
+</body>
+</html>
